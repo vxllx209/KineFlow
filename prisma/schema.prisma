@@ -1,0 +1,225 @@
+// Esquema base KineFlow (FASE 1 - preparado, no conectado)
+// Ejecutar: npx prisma migrate dev cuando se configure DATABASE_URL
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RoleName {
+  PACIENTE
+  KINESIOLOGO
+  RECEPCION
+  ADMIN
+}
+
+enum AppointmentStatus {
+  RESERVADA
+  CONFIRMADA
+  ASISTIO
+  NO_ASISTIO
+  CANCELADA
+  REAGENDADA
+}
+
+enum PaymentStatus {
+  PENDIENTE
+  ABONADO
+  PAGADO
+  REEMBOLSADO
+}
+
+enum Modality {
+  PRESENCIAL
+  DOMICILIO
+  ONLINE
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         RoleName
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  professional Professional?
+  auditLogs    AuditLog[]
+}
+
+model Patient {
+  id        String   @id @default(cuid())
+  name      String
+  rut       String   @unique
+  phone     String?
+  email     String?
+  prevision String?
+  birthDate DateTime?
+  address   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  appointments Appointment[]
+  clinicalRecord ClinicalRecord?
+  payments  Payment[]
+  consents  Consent[]
+}
+
+model Professional {
+  id          String @id @default(cuid())
+  userId      String @unique
+  user        User   @relation(fields: [userId], references: [id])
+  specialty   String
+  bio         String?
+  active      Boolean @default(true)
+  appointments Appointment[]
+  clinicalNotes ClinicalNote[]
+}
+
+model Service {
+  id          String @id @default(cuid())
+  name        String
+  slug        String @unique
+  description String
+  durationMin Int
+  price       Int
+  modality    String
+  active      Boolean @default(true)
+  appointments Appointment[]
+}
+
+model Resource {
+  id     String @id @default(cuid())
+  name   String
+  type   String // box, camilla, domicilio, online
+  active Boolean @default(true)
+  appointments Appointment[]
+}
+
+model Appointment {
+  id             String @id @default(cuid())
+  date           DateTime
+  durationMin    Int
+  status         AppointmentStatus @default(RESERVADA)
+  modality       Modality
+  notes          String?
+  patientId      String
+  patient        Patient @relation(fields: [patientId], references: [id])
+  professionalId String
+  professional   Professional @relation(fields: [professionalId], references: [id])
+  serviceId      String
+  service        Service @relation(fields: [serviceId], references: [id])
+  resourceId     String?
+  resource       Resource? @relation(fields: [resourceId], references: [id])
+  payments       Payment[]
+  clinicalNotes  ClinicalNote[]
+  inventoryUsages InventoryMovement[]
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([date])
+  @@index([professionalId, date])
+  @@index([patientId])
+}
+
+model ClinicalRecord {
+  id        String @id @default(cuid())
+  patientId String @unique
+  patient   Patient @relation(fields: [patientId], references: [id])
+  antecedents String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  notes     ClinicalNote[]
+  plans     TreatmentPlan[]
+}
+
+model ClinicalNote {
+  id          String @id @default(cuid())
+  recordId    String
+  record      ClinicalRecord @relation(fields: [recordId], references: [id])
+  appointmentId String?
+  appointment Appointment? @relation(fields: [appointmentId], references: [id])
+  professionalId String
+  professional Professional @relation(fields: [professionalId], references: [id])
+  date        DateTime @default(now())
+  evaluation  String?
+  diagnosis   String?
+  evolution   String
+  attachments String[]
+  createdAt   DateTime @default(now())
+}
+
+model TreatmentPlan {
+  id        String @id @default(cuid())
+  recordId  String
+  record    ClinicalRecord @relation(fields: [recordId], references: [id])
+  objective String
+  phases    String
+  sessionsPlanned Int
+  active    Boolean @default(true)
+  createdAt DateTime @default(now())
+}
+
+model Payment {
+  id            String @id @default(cuid())
+  patientId     String
+  patient       Patient @relation(fields: [patientId], references: [id])
+  appointmentId String?
+  appointment   Appointment? @relation(fields: [appointmentId], references: [id])
+  amount        Int
+  method        String
+  type          String // abono, total, reembolso
+  status        PaymentStatus @default(PENDIENTE)
+  documentType  String // comprobante_interno, boleta_electronica
+  documentNumber String?
+  createdAt     DateTime @default(now())
+}
+
+model InventoryItem {
+  id        String @id @default(cuid())
+  name      String
+  category  String
+  stock     Int
+  minStock  Int
+  unit      String
+  location  String?
+  expiresAt DateTime?
+  movements InventoryMovement[]
+}
+
+model InventoryMovement {
+  id        String @id @default(cuid())
+  itemId    String
+  item      InventoryItem @relation(fields: [itemId], references: [id])
+  type      String // entrada, consumo, ajuste
+  quantity  Int
+  reason    String
+  responsible String
+  appointmentId String?
+  appointment Appointment? @relation(fields: [appointmentId], references: [id])
+  createdAt DateTime @default(now())
+}
+
+model Consent {
+  id        String @id @default(cuid())
+  patientId String
+  patient   Patient @relation(fields: [patientId], references: [id])
+  type      String
+  acceptedAt DateTime
+  textVersion String
+}
+
+model AuditLog {
+  id        String @id @default(cuid())
+  userId    String?
+  user      Userá @relation(fields: [userId], references: [id])
+  action    String
+  entity    String
+  entityId  String?
+  meta      Json?
+  createdAt DateTime @default(now())
+}

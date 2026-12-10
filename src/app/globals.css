@@ -1,0 +1,46 @@
+﻿@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --petroleo: #123B50;
+  --azul: #167D9A;
+  --turquesa: #35B6AC;
+  --bg: #F5F8FA;
+  --surface: #FFFFFF;
+  --text: #192D3A;
+  --muted: #71818D;
+  --border: #E3EAF0;
+  --success: #25A879;
+  --warning: #E9A23B;
+  --error: #DC6262;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  color: var(--text);
+  background: var(--bg);
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer base {
+  * { @apply border-border; }
+  h1,h2,h3,h4 { @apply tracking-tight text-text; }
+}
+
+@layer components {
+  .container-page { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8; }
+  .card { @apply bg-surface rounded-2xl border border-border shadow-soft; }
+  .card-pad { @apply card p-5 sm:p-6; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-azul/30 disabled:opacity-50 disabled:pointer-events-none; }
+  .btn-primary { @apply btn bg-azul text-white hover:bg-petroleo shadow-sm; }
+  .btn-secondary { @apply btn bg-white text-petroleo border border-border hover:border-azul/40 hover:bg-azul/5; }
+  .btn-ghost { @apply btn text-muted hover:text-text hover:bg-black/5; }
+  .input { @apply w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-text placeholder:text-muted/70 outline-none transition focus:border-azul focus:ring-2 focus:ring-azul/15; }
+  .label { @apply mb-1.5 block text-sm font-medium text-text; }
+  .badge { @apply inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold; }
+  .section-kicker { @apply text-sm font-semibold uppercase tracking-[0.18em] text-azul; }
+  .section-title { @apply mt-3 text-3xl font-bold text-petroleo sm:text-4xl; }
+  .section-desc { @apply mt-4 max-w-2xl text-base leading-7 text-muted; }
+}
